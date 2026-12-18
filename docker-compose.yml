@@ -1,0 +1,83 @@
+
+services:
+  db:
+    image: postgres:16
+    container_name: lr7_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: lr7_db
+      POSTGRES_USER: lr7_user
+      POSTGRES_PASSWORD: lr7_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lr7_user -d lr7_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      INSTANCE_ID: instance-1
+      PORT: "5001"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: lr7_db
+      DB_USER: lr7_user
+      DB_PASSWORD: lr7_password
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  app2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      INSTANCE_ID: instance-2
+      PORT: "5001"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: lr7_db
+      DB_USER: lr7_user
+      DB_PASSWORD: lr7_password
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  app3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      INSTANCE_ID: instance-3
+      PORT: "5001"
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: lr7_db
+      DB_USER: lr7_user
+      DB_PASSWORD: lr7_password
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  balancer:
+    build:
+      context: .
+      dockerfile: Dockerfile.balancer
+    ports:
+      - "8000:8000"
+    depends_on:
+      - app1
+      - app2
+      - app3
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
